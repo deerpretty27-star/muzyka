@@ -1,2 +1,20 @@
-# -
-HOLA HOLA, este es uno de mis primeros proyectos, se trata de un reproductor de musica, de vinilo, con una apariencia bonita y sencilla, mi inspiración fue md vinyl, la aplicación famosa de iPhone, me vi bastante frustrada buscando apps parecidas para Android o Windows pero ninguna es confiable, así que hice la mía
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
+</div>
+
+# Run and deploy your AI Studio app
+
+This contains everything you need to run your app locally.
+
+View your app in AI Studio: https://ai.studio/apps/81c0cd48-dc9f-4be2-b8be-ed57928fcccf
+
+## Run Locally
+
+**Prerequisites:**  Node.js
+
+
+1. Install dependencies:
+   `npm install`
+2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+3. Run the app:
+   `npm run dev`
