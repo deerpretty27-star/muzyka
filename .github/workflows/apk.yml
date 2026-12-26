@@ -1,0 +1,51 @@
+name: Crear APK
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Meter el servidor dentro de la app
+        run: |
+          cat > paso.mjs <<'FIN'
+          import fs from 'fs';
+          const s = fs.readFileSync('server.ts', 'utf8');
+          const corte = (a, b) => s.slice(s.indexOf(a), s.indexOf(b));
+          fs.writeFileSync('src/apiLocal.ts', `
+          const rutas: any = {};
+          const app = { post: (p: string, f: any) => { rutas[p] = f; } };
+          ${corte('interface ResolvedTrackEntry', 'async function startServer')}
+          ${corte("app.post('/api/resolve-link'", "if (process.env.NODE_ENV !== 'production')")}
+          const original = window.fetch.bind(window);
+          window.fetch = async (url: any, init?: any) => {
+            if (!rutas[url]) return original(url, init);
+            let status = 200, data: any;
+            const res = { status(c: number) { status = c; return res; }, json(d: any) { data = d; } };
+            await rutas[url]({ body: JSON.parse(init?.body || '{}') }, res);
+            return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+          };
+          `);
+          fs.writeFileSync('src/main.tsx', "import './apiLocal';\n" + fs.readFileSync('src/main.tsx', 'utf8'));
+          FIN
+          node paso.mjs
+      - run: npm install
+      - run: npm install --no-save @capacitor/core@8.0.0 @capacitor/cli@8.0.0 @capacitor/android@8.0.0 @capacitor/assets@3.0.5
+      - run: npx vite build --outDir build/dist
+      - run: |
+          echo '{"appId":"com.yonahily.muzyka","appName":"музыка","webDir":"build/dist","plugins":{"CapacitorHttp":{"enabled":true}}}' > capacitor.config.json
+          npx cap add android
+          mkdir -p assets && cp icono/icon.png assets/logo.png
+          npx capacitor-assets generate --android
+          cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: muzyka-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
